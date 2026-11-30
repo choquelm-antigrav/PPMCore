@@ -24,7 +24,7 @@ var WBS_EDIT_NOTES = {
 /** Les lignes décrites à la main (libellé et groupe) ; la case de chaque niveau est calculée. perm = clé de PERMISSION_LEVEL. */
 var RIGHTS_ROWS = [
   { group: 'Lire', all: true, label: 'Lire le WBS, le planning, l’avancement, les risques, les actualités', where: 'tout le monde, y compris sans rôle (Reader)' },
-  { group: 'Lire', perm: 'sensitive.read', label: 'Lire les comptes rendus de réunion' },
+  { group: 'Lire', perm: 'sensitive.read', label: 'Destinataire des synthèses d’actualités (la lecture des comptes rendus est ouverte à tout le domaine depuis la 0.21.3)' },
   { group: 'Lire', perm: 'budget.edit', label: 'Lire et saisir le budget (cellules livrable × équipe, forfaits)', where: 'sur son périmètre : un Workpackage leader ne voit que son workpackage' },
   { group: 'Lire', perm: 'program.view', label: 'Vues consolidées d’un programme (Actualités, Suivi, Budget)' },
   { group: 'Planning et avancement', perm: 'progress.declare', label: 'Déclarer l’avancement d’un livrable' },

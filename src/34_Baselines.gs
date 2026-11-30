@@ -612,7 +612,7 @@ defineAction('changes.feed', function (p, ctx) {
   var projectId = requireParam(p, 'projectId');
   var project = mustGet('Project', projectId);
   var scope = { type: 'project', id: projectId };
-  if (!can(ctx, 'baseline.request', scope)) throw new PpmError('FORBIDDEN', 'Le fil des changements est réservé aux personnes qui ont un rôle dans le projet.');
+  // 0.21.3 : la page Suivi se lit par tout utilisateur du domaine ; sans rôle, le fil ne propose simplement rien à valider (can_validate est faux partout)
   var win = validationSince_(project);
   var events = repoList('ChangeEvent', function (e) { return e.project_id === projectId; });
   var names = feedNames_(true);

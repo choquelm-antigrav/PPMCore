@@ -402,7 +402,7 @@ function openPage(file, user, boot) {
   const marks = (tr) => [...tr.querySelectorAll('td.lvl')].map((td) => (td.classList.contains('yes') ? '✓' : '—')).join('');
   check(marks(rrow(/Supprimer un projet/)) === '✓✓——————' && marks(rrow(/Supprimer un livrable ou un jalon/)) === '✓✓✓✓✓✓——' && marks(rrow(/Déclarer l’avancement/)) === '✓✓✓✓✓✓✓—', 'les cases : supprimer un projet (PL, DPL), supprimer un livrable (jusqu’au Deliverable owner), déclarer l’avancement (jusqu’au Contributor)');
   check(marks(rrow(/Lire le WBS/)) === '✓✓✓✓✓✓✓✓' && /^—+$/.test(marks(rrow(/Poser le rôle « Program Leader »/))), 'seule la lecture est ouverte au Reader ; personne ne pose le Program Leader');
-  check(/Reader/.test(rrow(/Lire le WBS/).cells[0].textContent) && /en profondeur/.test(rrow(/comptes rendus de réunion/).cells[0].textContent) && /en profondeur|au global/.test(rrow(/exercice budgétaire/).cells[0].textContent), 'les précisions s’affichent sous le libellé (Reader, en profondeur)');
+  check(/Reader/.test(rrow(/Lire le WBS/).cells[0].textContent) && /en profondeur/.test(rrow(/synthèses d’actualités/).cells[0].textContent) && /en profondeur|au global/.test(rrow(/exercice budgétaire/).cells[0].textContent), 'les précisions s’affichent sous le libellé (Reader, en profondeur)');
   check(!!a.doc.querySelector('#rights-table td.yes .sr') && a.doc.querySelector('#rights-table td.yes .sr').textContent === 'oui', 'chaque case a aussi un texte « oui » ou « non » pour les lecteurs d’écran');
   check(/strictement supérieur/.test(a.text('rights-rules')) && /administrateur du site a tous les droits/.test(a.text('rights-admin')), 'les règles et la note sur l’administrateur sont affichées');
   const filt = a.doc.getElementById('rights-filter');

@@ -160,7 +160,8 @@ module.exports = function () {
     eq(remi.mine.map((e) => e.validator).sort(), ['Chef de projet', 'Chef de projet', 'Chef de projet'], 'ses trois changements attendent le chef de projet (nominal)');
     const mia = feed(MEMBER);
     eq([mia.pending, mia.mine.length, mia.mine[0].validator], [0, 1, 'Deliverable owner'], 'Mia (niveau 6) ne valide rien ; son avancement attend le Deliverable owner du livrable');
-    eq(w.raw('zed@entreprise.com', 'changes.feed', { projectId: w.p1.id }).error.code, 'FORBIDDEN', 'sans rôle dans le projet : pas de fil');
+    const zedFeed = w.call('zed@entreprise.com', 'changes.feed', { projectId: w.p1.id });
+    eq([zedFeed.items.length, zedFeed.pending], [0, 0], '0.21.3 : sans rôle dans le projet, la page se lit (aucune erreur) mais le fil ne propose rien à valider');
 
     // droits de valider
     const ids = (f, re) => f.items.filter((e) => re.test(e.entity + ' | ' + e.field_label)).map((e) => e.id);

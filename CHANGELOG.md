@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 0.21.3 — Suivi et Actualités ouverts à tout le domaine ; l'agenda du projet modifiable par tous
+
+- **Actualités** : le fil, les comptes rendus et le résumé de l'Overview se lisent par **tout utilisateur du domaine** (jusqu'ici, à partir du Workpackage leader). Écrire reste réservé : ajouter un compte rendu et les réglages au chef de projet ; les actions de chacun restent visibles de leur titulaire. Le droit « Lire les comptes rendus » ne sert plus qu'à choisir qui reçoit les synthèses par mail.
+- **Suivi** : la page se lit sans rôle dans le projet (le fil des changements ne répondait « réservé » qu'à elles). Sans rôle, le fil ne propose simplement rien à valider. Les montants du plan budgétaire restent réservés aux responsables de budget.
+- **Agenda du projet** : il est maintenant **modifiable par tout le domaine** (rôle « writer »), pour que chaque personne puisse y affecter sa réunion dans Google Agenda (jusqu'ici, lecture seule : seul le créateur pouvait le faire). Nouveau bouton « Autoriser tout le domaine à y ajouter des réunions » pour les agendas déjà créés (`news.calendar.share`). Contrepartie : chacun peut aussi modifier ou supprimer les événements de cet agenda.
+
+## 0.21.2 — la collecte des réunions lit l'agenda du projet
+
+- **Un agenda Google par projet** : créé par le chef de projet (bouton « Créer l'agenda du projet », ou rattachement d'un agenda existant), au nom du compte qui exécute l'outil, lisible par tout le domaine. Les personnes l'invitent à leurs réunions ; la collecte (1 h et 13 h) lit ces agendas et non plus l'agenda personnel de l'administrateur.
+- **Corrige** : une réunion n'apparaissait dans le suivi que si l'administrateur y était invité. Toute réunion de l'agenda d'un projet est maintenant celle de ce projet, **sans repère de titre**. Un projet sans agenda n'est pas lu ; un agenda illisible est signalé et n'arrête pas les autres.
+- Nouveaux : `news.calendar.create`, `news.calendar.set`. Champ `news_calendar_id` du projet (relancer `A1_INSTALLER_PPM`). Les repères de titre ne servent plus à la collecte.
+- **Non essayé avec de vrais agendas Google** : invitation d'un agenda secondaire, partage au domaine.
+
 ## 0.21.1 — le plan se compare à la baseline de référence ; totaux en direct
 
 - **Une seule référence** : la colonne « Depuis P1_0 » (et la dotation à la baseline) se compare à la baseline de RÉFÉRENCE, celle que lit le suivi (dernière baseline validée), et non plus à la baseline active. Tant qu'aucune baseline n'est validée, il n'y a pas de comparaison. Dans les onglets d'exploitation (préparation, archive), qui ne lisent pas la liste des versions, la baseline active sert encore de repli.
