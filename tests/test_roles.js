@@ -200,7 +200,7 @@ module.exports = function () {
     eq(of(CP, 'workpackage', w.w2.id).roles[0].holders.map((h) => h.name).sort(), ['Carla', 'Zed'], 'un ancien responsable de workpackage apparaît comme Workpackage leader, avant la migration');
   });
 
-  test('Lecture : tout est ouvert à tous, sauf l’exercice budgétaire et les comptes rendus (à partir du Workpackage leader) et budgets (sur son périmètre)', () => {
+  test('Lecture : tout est ouvert à tous (comptes rendus compris depuis la 0.21.3), sauf l’exercice budgétaire et les budgets (sur son périmètre)', () => {
     const w = chain();
     const team = w.call(CP, 'teams.create', { values: { name: 'T1A' } }), ex = w.call(ADMIN, 'exercise.create', { year: 2027 });
     const exGet = (who) => w.raw(who, 'exercise.get', { projectId: w.p1.id, exerciseId: ex.id });
@@ -213,8 +213,8 @@ module.exports = function () {
     [['Zed', 'Reader'], ['Paul', 'Contributor'], ['Olga', 'Deliverable owner'], ['Sam', 'Sub-WP leader']].forEach(([n, lvl]) => {
       eq(exGet(login(n)).error.code, 'FORBIDDEN', lvl + ' : ne voit pas l’exercice budgétaire');
       ok(!JSON.stringify(w.call(login(n), 'ressources.get', { projectId: w.p1.id })).match(/daily_rate|rate_source/), lvl + ' : plus aucun taux nulle part');
-      eq(w.raw(login(n), 'news.get', { projectId: w.p1.id }).error.code, 'FORBIDDEN', lvl + ' : ne lit pas les comptes rendus');
-      eq(w.call(login(n), 'news.summary', { projectId: w.p1.id }), { visible: false }, lvl + ' : pas de résumé des comptes rendus');
+      eq(w.call(login(n), 'news.get', { projectId: w.p1.id }).access.view, true, lvl + ' : lit les comptes rendus (0.21.3, tout le domaine)');
+      eq(w.call(login(n), 'news.summary', { projectId: w.p1.id }).visible, true, lvl + ' : voit le résumé des comptes rendus');
       eq(w.raw(login(n), 'budget.plan.get', { projectId: w.p1.id, exerciseId: ex.id }).error.code, 'FORBIDDEN', lvl + ' : pas de budget');
     });
     ok(exGet(WPL).ok, 'Workpackage leader : voit l’exercice budgétaire, au global du projet');

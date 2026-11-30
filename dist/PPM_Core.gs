@@ -1,5 +1,5 @@
 /**
- * PPM Core 0.21.2 — fichier unique à installer (fabriqué par tools/build.js, empreinte 452b2be59a31).
+ * PPM Core 0.21.3 — fichier unique à installer (fabriqué par tools/build.js, empreinte 636e1bf0672a).
  * NE PAS MODIFIER ICI : modifier les sources (dossier src/), puis refabriquer.
  * Contient, dans cet ordre : 000_Menu.gs, 00_Config.gs, 00_Pages.gs, 01_Schema.gs, 02_Util.gs, 03_Calendar.gs, 04_Graph.gs, 05_Rbac.gs, 06_Rules.gs, 07_Schedule.gs, 10_Repository.gs, 11_ChangeLog.gs, 20_Setup.gs, 21_LiveTest.gs, 30_Api.gs, 31_Pages.gs, 32_Views.gs, 33_Structure.gs, 34_Baselines.gs, 35_Workspace.gs, 36_Digest.gs, 37_Simulation.gs, 38_Copilot.gs, 38_CopilotKey.gs, 39_Account.gs, 40_Jobs.gs, 41_Edit.gs, 42_Org.gs, 43_Budget.gs, 44_Orders.gs, 45_Overview.gs, 46_Resources.gs, 47_Demo.gs, 47_DemoClean.gs, 47_DemoData.gs, 48_News.gs, 48_NewsText.gs, 49_NewsCollect.gs, 49_Program.gs, 50_SheetAccess.gs, 51_SheetProtect.gs, 53_Roles.gs, 54_Validation.gs, 55_Plan.gs, 56_Import.gs, 57_Rights.gs, 58_ScopeBaselines.gs, 59_TeamImport.gs, 60_Exercise.gs, 63_ExerciseRules.gs, 64_ExerciseTracking.gs, 65_Actuals.gs.
  */
@@ -47,7 +47,7 @@ function A9_MIGRER_ROLES_SIMULATION() { return migrerRoles_(true); }
  * et les secrets vont dans les propriétés du script (voir PROP), jamais dans le code.
  */
 
-var PPM_VERSION = '0.21.2';
+var PPM_VERSION = '0.21.3';
 var PPM_API_VERSION = '1.0';
 
 /** Colonnes techniques ajoutées à toute table « vivante » (hors historique). */
@@ -133,7 +133,7 @@ var PERMISSION_LEVEL = {
   'insight.decide':   'CP',
   'news.add':         'CP',
   'news.manage':      'CP',
-  'sensitive.read':   'WPL',     // lire les comptes rendus de réunion (le budget se lit avec budget.edit, sur son périmètre : un WPL voit celui de son workpackage) ; tout le reste se lit sans rôle
+  'sensitive.read':   'WPL',     // plus utilisé pour lire les comptes rendus depuis la 0.21.3 (tout le domaine) ; sert encore à choisir qui reçoit les mails de synthèse (le budget se lit avec budget.edit, sur son périmètre : un WPL voit celui de son workpackage) ; tout le reste se lit sans rôle
   'addon.install':    '*'
 };
 
@@ -5015,7 +5015,7 @@ defineAction('changes.feed', function (p, ctx) {
   var projectId = requireParam(p, 'projectId');
   var project = mustGet('Project', projectId);
   var scope = { type: 'project', id: projectId };
-  if (!can(ctx, 'baseline.request', scope)) throw new PpmError('FORBIDDEN', 'Le fil des changements est réservé aux personnes qui ont un rôle dans le projet.');
+  // 0.21.3 : la page Suivi se lit par tout utilisateur du domaine ; sans rôle, le fil ne propose simplement rien à valider (can_validate est faux partout)
   var win = validationSince_(project);
   var events = repoList('ChangeEvent', function (e) { return e.project_id === projectId; });
   var names = feedNames_(true);
@@ -10334,8 +10334,8 @@ function newsMember_(ctx, project) {
 function newsAccess_(ctx, project) {
   var scope = { type: 'project', id: project.id };
   var member = newsMember_(ctx, project);
-  // les comptes rendus de réunion se lisent à partir du Workpackage leader (droit sensitive.read, en profondeur) ; les actions de chacun restent visibles de leur titulaire (news.mine)
-  return { member: member, view: can(ctx, 'sensitive.read', scope), add: can(ctx, 'news.add', scope), manage: can(ctx, 'news.manage', scope) };
+  // 0.21.3 : les comptes rendus de réunion se lisent par tout utilisateur du domaine (plus seulement à partir du Workpackage leader) ; écrire reste réservé (news.add, news.manage)
+  return { member: member, view: true, add: can(ctx, 'news.add', scope), manage: can(ctx, 'news.manage', scope) };
 }
 
 function newsMustView_(ctx, project) {
@@ -10569,7 +10569,7 @@ defineAction('news.settings.set', function (p, ctx) {
   return { enabled: isTrue(upd.news_on), keywords: upd.news_keywords, calendar_id: upd.news_calendar_id || '' };
 });
 
-/** L'agenda du projet : créé par l'outil (propriété du compte qui l'exécute, lisible par tout le domaine) ; les personnes en invitent l'adresse à leurs réunions. */
+/** L'agenda du projet : créé par l'outil (propriété du compte qui l'exécute, modifiable par tout le domaine : chacun peut y affecter sa réunion) ; les personnes en invitent l'adresse à leurs réunions. */
 defineAction('news.calendar.create', function (p, ctx) {
   var project = mustGet('Project', requireParam(p, 'projectId'));
   newsMustManage_(ctx, project);
@@ -10579,6 +10579,20 @@ defineAction('news.calendar.create', function (p, ctx) {
   var made = ad.createCalendar(project.code + ' — ' + project.name, 'Réunions du projet ' + project.code + ' (collectées par PPM). Invitez cette adresse à vos réunions pour qu’elles apparaissent dans le suivi du projet.');
   var upd = repoUpdate('Project', project.id, { news_calendar_id: made.id }, null, ctx.actx);
   return { calendar_id: upd.news_calendar_id, shared_to_domain: !!made.shared };
+});
+
+/** Donne à tout le domaine le droit d'affecter une réunion à l'agenda du projet (agendas créés avant la 0.21.3, ou partage qui avait échoué). */
+defineAction('news.calendar.share', function (p, ctx) {
+  var project = mustGet('Project', requireParam(p, 'projectId'));
+  newsMustManage_(ctx, project);
+  if (isBlank(project.news_calendar_id)) throw new PpmError('VALIDATION', 'Ce projet n’a pas encore d’agenda.');
+  var ad = newsAdapter_();
+  if (!ad.available || !ad.shareCalendar) throw new PpmError('VALIDATION', 'Le service Calendar n’est pas disponible.');
+  var ok;
+  try { ok = ad.shareCalendar(project.news_calendar_id); }
+  catch (e) { throw new PpmError('VALIDATION', 'Le partage a échoué : seul le propriétaire de l’agenda peut le modifier (' + String(e && e.message || e).slice(0, 120) + '). Partagez-le à la main : Paramètres de l’agenda → Partager avec des personnes → ajouter le domaine → « Apporter des modifications aux événements ».'); }
+  if (!ok) throw new PpmError('VALIDATION', 'Domaine du compte introuvable : partagez l’agenda à la main avec « Apporter des modifications aux événements ».');
+  return { calendar_id: project.news_calendar_id, shared_to_domain: true };
 });
 
 /** Rattache un agenda existant (adresse de l'agenda) au projet, ou le détache avec une adresse vide. */
@@ -11072,11 +11086,12 @@ function realNews_() {
     /** Crée l'agenda d'un projet (propriété du compte qui exécute l'outil) et le rend lisible par tout le domaine ; rend son adresse. */
     createCalendar: hasCal && Calendar.Calendars ? function (name, description) {
       var cal = Calendar.Calendars.insert({ summary: name, description: description || '', timeZone: tz() });
-      var domain = '';
-      try { domain = String(Session.getEffectiveUser().getEmail()).split('@')[1] || ''; } catch (e) { domain = ''; }
-      if (domain) { try { Calendar.Acl.insert({ role: 'reader', scope: { type: 'domain', value: domain } }, cal.id); } catch (e) { /* le partage au domaine reste à faire à la main */ } }
-      return { id: cal.id, shared: !!domain };
+      var shared = false;
+      try { shared = shareCalendar_(cal.id); } catch (e) { shared = false; }   // le partage au domaine reste à faire à la main
+      return { id: cal.id, shared: shared };
     } : null,
+    /** Donne à tout le domaine le droit d'ajouter et de modifier des événements dans l'agenda (sans quoi seule la personne qui l'a créé peut y affecter une réunion). */
+    shareCalendar: hasCal && Calendar.Acl ? function (calendarId) { return shareCalendar_(calendarId); } : null,
     readDoc: hasDoc ? function (fileId) { return String(DocumentApp.openById(fileId).getBody().getText()).slice(0, NEWS_DOC_MAX); } : null,
     upsertJournal: hasDoc ? function (title, lines, docId, folderId) {
       var doc = null, created = false;
@@ -11108,6 +11123,16 @@ function newsLooksLikeNotes_(att) {
  * Toute réunion de l'agenda d'un projet appartient à ce projet : il n'y a plus de repère de titre ni de réunion « à trier ». Les personnes invitent simplement l'agenda du projet à leur réunion.
  * Reprenable : une réunion déjà créée pour ce projet (même identifiant d'événement dans son agenda) n'est jamais recréée.
  */
+/** Rôle « writer » pour tout le domaine sur l'agenda ; rend vrai si c'est fait. Doit être exécuté par le propriétaire de l'agenda. */
+function shareCalendar_(calendarId) {
+  var domain = String(Session.getEffectiveUser().getEmail()).split('@')[1] || '';
+  if (!domain) return false;
+  var rule = { role: 'writer', scope: { type: 'domain', value: domain } };
+  try { Calendar.Acl.insert(rule, calendarId); }
+  catch (e) { Calendar.Acl.update(rule, calendarId, 'domain:' + domain); }   // une règle existe déjà (lecture seule) : on la remplace
+  return true;
+}
+
 function newsCollect_(opts) {
   opts = opts || {};
   var ad = newsAdapter_();
@@ -13173,7 +13198,7 @@ var WBS_EDIT_NOTES = {
 /** Les lignes décrites à la main (libellé et groupe) ; la case de chaque niveau est calculée. perm = clé de PERMISSION_LEVEL. */
 var RIGHTS_ROWS = [
   { group: 'Lire', all: true, label: 'Lire le WBS, le planning, l’avancement, les risques, les actualités', where: 'tout le monde, y compris sans rôle (Reader)' },
-  { group: 'Lire', perm: 'sensitive.read', label: 'Lire les comptes rendus de réunion' },
+  { group: 'Lire', perm: 'sensitive.read', label: 'Destinataire des synthèses d’actualités (la lecture des comptes rendus est ouverte à tout le domaine depuis la 0.21.3)' },
   { group: 'Lire', perm: 'budget.edit', label: 'Lire et saisir le budget (cellules livrable × équipe, forfaits)', where: 'sur son périmètre : un Workpackage leader ne voit que son workpackage' },
   { group: 'Lire', perm: 'program.view', label: 'Vues consolidées d’un programme (Actualités, Suivi, Budget)' },
   { group: 'Planning et avancement', perm: 'progress.declare', label: 'Déclarer l’avancement d’un livrable' },

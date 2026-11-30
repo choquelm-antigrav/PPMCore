@@ -32,11 +32,12 @@ function realNews_() {
     /** Crée l'agenda d'un projet (propriété du compte qui exécute l'outil) et le rend lisible par tout le domaine ; rend son adresse. */
     createCalendar: hasCal && Calendar.Calendars ? function (name, description) {
       var cal = Calendar.Calendars.insert({ summary: name, description: description || '', timeZone: tz() });
-      var domain = '';
-      try { domain = String(Session.getEffectiveUser().getEmail()).split('@')[1] || ''; } catch (e) { domain = ''; }
-      if (domain) { try { Calendar.Acl.insert({ role: 'reader', scope: { type: 'domain', value: domain } }, cal.id); } catch (e) { /* le partage au domaine reste à faire à la main */ } }
-      return { id: cal.id, shared: !!domain };
+      var shared = false;
+      try { shared = shareCalendar_(cal.id); } catch (e) { shared = false; }   // le partage au domaine reste à faire à la main
+      return { id: cal.id, shared: shared };
     } : null,
+    /** Donne à tout le domaine le droit d'ajouter et de modifier des événements dans l'agenda (sans quoi seule la personne qui l'a créé peut y affecter une réunion). */
+    shareCalendar: hasCal && Calendar.Acl ? function (calendarId) { return shareCalendar_(calendarId); } : null,
     readDoc: hasDoc ? function (fileId) { return String(DocumentApp.openById(fileId).getBody().getText()).slice(0, NEWS_DOC_MAX); } : null,
     upsertJournal: hasDoc ? function (title, lines, docId, folderId) {
       var doc = null, created = false;
@@ -68,6 +69,16 @@ function newsLooksLikeNotes_(att) {
  * Toute réunion de l'agenda d'un projet appartient à ce projet : il n'y a plus de repère de titre ni de réunion « à trier ». Les personnes invitent simplement l'agenda du projet à leur réunion.
  * Reprenable : une réunion déjà créée pour ce projet (même identifiant d'événement dans son agenda) n'est jamais recréée.
  */
+/** Rôle « writer » pour tout le domaine sur l'agenda ; rend vrai si c'est fait. Doit être exécuté par le propriétaire de l'agenda. */
+function shareCalendar_(calendarId) {
+  var domain = String(Session.getEffectiveUser().getEmail()).split('@')[1] || '';
+  if (!domain) return false;
+  var rule = { role: 'writer', scope: { type: 'domain', value: domain } };
+  try { Calendar.Acl.insert(rule, calendarId); }
+  catch (e) { Calendar.Acl.update(rule, calendarId, 'domain:' + domain); }   // une règle existe déjà (lecture seule) : on la remplace
+  return true;
+}
+
 function newsCollect_(opts) {
   opts = opts || {};
   var ad = newsAdapter_();

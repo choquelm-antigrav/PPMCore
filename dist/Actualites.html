@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="ppm-version" content="0.21.2">
+<meta name="ppm-version" content="0.21.3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -1021,11 +1021,13 @@ var BOOT = <?!= boot ?>;
       call('news.settings.set', { projectId: state.projectId, enabled: enabled.checked }, true).then(function () { toast('Réglages enregistrés.'); return load(); }).catch(fail); } });
     var calBox = el('div', { class: 'box', id: 'cal-box' }, [el('strong', { text: 'Agenda du projet' })]);
     if (calId) {
-      calBox.appendChild(el('p', { class: 'note', id: 'cal-note' }, ['Invitez cette adresse à vos réunions, comme un participant : elles apparaissent alors dans le suivi du projet, sans repère dans le titre. ', el('code', { id: 'cal-id', text: calId }), '.']));
-      calBox.appendChild(el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn', id: 'cal-detach', text: 'Détacher cet agenda', onclick: function () {
+      calBox.appendChild(el('p', { class: 'note', id: 'cal-note' }, ['Dans Google Agenda, choisissez cet agenda dans le champ « Agenda » de l’événement (ou invitez son adresse comme participant) : la réunion apparaît alors dans le suivi du projet, sans repère dans le titre. ', el('code', { id: 'cal-id', text: calId }), '.']));
+      calBox.appendChild(el('p', { class: 'note', text: 'Pour qu’une personne puisse affecter sa réunion à cet agenda (champ « Agenda » de l’événement), il faut que l’agenda soit modifiable par tout le domaine. Attention : chacun peut alors aussi modifier ou supprimer les événements de cet agenda.' }));
+      calBox.appendChild(el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn', id: 'cal-share', text: 'Autoriser tout le domaine à y ajouter des réunions', onclick: function () {
+        call('news.calendar.share', { projectId: state.projectId }, true).then(function () { toast('Agenda partagé : tout le domaine peut y affecter ses réunions.'); return load(); }).catch(fail); } }), el('button', { type: 'button', class: 'btn', id: 'cal-detach', text: 'Détacher cet agenda', onclick: function () {
         call('news.calendar.set', { projectId: state.projectId, calendarId: '' }, true).then(function () { toast('Agenda détaché.'); return load(); }).catch(fail); } })]));
     } else {
-      calBox.appendChild(el('p', { class: 'note', id: 'cal-note', text: 'Pas encore d’agenda : sans lui, aucune réunion n’est collectée. L’outil le crée au nom du compte qui l’exécute et le rend lisible par tout le domaine ; vous invitez ensuite son adresse à vos réunions.' }));
+      calBox.appendChild(el('p', { class: 'note', id: 'cal-note', text: 'Pas encore d’agenda : sans lui, aucune réunion n’est collectée. L’outil le crée au nom du compte qui l’exécute et le rend modifiable par tout le domaine, pour que chacun puisse y affecter sa réunion.' }));
       var existing = el('input', { type: 'text', id: 'cal-existing', placeholder: 'ou l’adresse d’un agenda existant', maxlength: '200', style: 'min-width:260px' });
       calBox.appendChild(el('div', { class: 'row' }, [
         el('button', { type: 'button', class: 'btn primary', id: 'cal-create', text: 'Créer l’agenda du projet', onclick: function () {

@@ -5,7 +5,7 @@
  * et les secrets vont dans les propriétés du script (voir PROP), jamais dans le code.
  */
 
-var PPM_VERSION = '0.21.2';
+var PPM_VERSION = '0.21.3';
 var PPM_API_VERSION = '1.0';
 
 /** Colonnes techniques ajoutées à toute table « vivante » (hors historique). */
@@ -91,7 +91,7 @@ var PERMISSION_LEVEL = {
   'insight.decide':   'CP',
   'news.add':         'CP',
   'news.manage':      'CP',
-  'sensitive.read':   'WPL',     // lire les comptes rendus de réunion (le budget se lit avec budget.edit, sur son périmètre : un WPL voit celui de son workpackage) ; tout le reste se lit sans rôle
+  'sensitive.read':   'WPL',     // plus utilisé pour lire les comptes rendus depuis la 0.21.3 (tout le domaine) ; sert encore à choisir qui reçoit les mails de synthèse (le budget se lit avec budget.edit, sur son périmètre : un WPL voit celui de son workpackage) ; tout le reste se lit sans rôle
   'addon.install':    '*'
 };
 

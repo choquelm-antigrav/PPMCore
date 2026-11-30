@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.21.3 — Suivi et Actualités ouverts à tout le domaine ; l'agenda du projet modifiable par tous
+
+- **Actualités** : le fil, les comptes rendus et le résumé de l'Overview se lisent par **tout utilisateur du domaine** (jusqu'ici, à partir du Workpackage leader). Écrire reste réservé : ajouter un compte rendu et les réglages au chef de projet ; les actions de chacun restent visibles de leur titulaire. Le droit « Lire les comptes rendus » ne sert plus qu'à choisir qui reçoit les synthèses par mail.
+- **Suivi** : la page se lit sans rôle dans le projet (le fil des changements ne répondait « réservé » qu'à elles). Sans rôle, le fil ne propose simplement rien à valider. Les montants du plan budgétaire restent réservés aux responsables de budget.
+- **Agenda du projet** : il est maintenant **modifiable par tout le domaine** (rôle « writer »), pour que chaque personne puisse y affecter sa réunion dans Google Agenda (jusqu'ici, lecture seule : seul le créateur pouvait le faire). Nouveau bouton « Autoriser tout le domaine à y ajouter des réunions » pour les agendas déjà créés (`news.calendar.share`). Contrepartie : chacun peut aussi modifier ou supprimer les événements de cet agenda.
+
 ## 0.21.2 — la collecte des réunions lit l'agenda du projet
 
 - **Un agenda Google par projet** : créé par le chef de projet (bouton « Créer l'agenda du projet », ou rattachement d'un agenda existant), au nom du compte qui exécute l'outil, lisible par tout le domaine. Les personnes l'invitent à leurs réunions ; la collecte (1 h et 13 h) lit ces agendas et non plus l'agenda personnel de l'administrateur.

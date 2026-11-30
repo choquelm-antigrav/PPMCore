@@ -90,9 +90,9 @@ module.exports = function () {
 
   test('Droits : un membre lit, le chef de projet saisit et gère, un étranger au projet ne voit rien', () => {
     const w = lot2World(); zoe(w);
-    eq(w.raw(ZOE, 'news.get', { projectId: w.p1.id }).error.code, 'FORBIDDEN', 'sans rôle dans le projet : refusé');
-    eq(w.raw(MEMBER, 'news.get', { projectId: w.p1.id }).error.code, 'FORBIDDEN', 'un Contributor ne lit pas les comptes rendus : ils sont ouverts à partir du Workpackage leader');
-    eq(w.call(MEMBER, 'news.summary', { projectId: w.p1.id }), { visible: false }, 'ni leur résumé sur la vue d’ensemble');
+    eq([w.call(ZOE, 'news.get', { projectId: w.p1.id }).access.view, w.call(ZOE, 'news.get', { projectId: w.p1.id }).access.add], [true, false], '0.21.3 : sans rôle dans le projet, on lit le fil (tout le domaine) mais on n’y écrit pas');
+    eq(w.call(MEMBER, 'news.get', { projectId: w.p1.id }).access.view, true, 'un Contributor lit les comptes rendus');
+    eq(w.call(MEMBER, 'news.summary', { projectId: w.p1.id }).visible, true, 'et voit leur résumé sur la vue d’ensemble');
     ok(w.call(MEMBER, 'news.mine', {}).actions.length >= 0, 'mais ses propres actions restent visibles de lui');
     const remi = w.call(RWP, 'news.get', { projectId: w.p1.id });
     eq([remi.access.view, remi.access.add, remi.access.manage, remi.people, remi.items], [true, false, false, [], []], 'un Workpackage leader lit, sans pouvoir saisir ni gérer, et ne reçoit pas l’annuaire');
@@ -103,7 +103,7 @@ module.exports = function () {
     eq(w.raw(MEMBER, 'news.settings.set', { projectId: w.p1.id, enabled: true }).error.code, 'FORBIDDEN');
     eq(w.raw(MEMBER, 'news.digest.prompt', { projectId: w.p1.id }).error.code, 'FORBIDDEN');
     eq(w.raw(MEMBER, 'news.journal.update', { projectId: w.p1.id }).error.code, 'FORBIDDEN');
-    eq(w.call(ZOE, 'news.summary', { projectId: w.p1.id }), { visible: false }, 'le résumé de l’Overview est vide pour qui n’est pas membre');
+    eq(w.call(ZOE, 'news.summary', { projectId: w.p1.id }).visible, true, '0.21.3 : le résumé de l’Overview est ouvert à tout le domaine');
   });
 
   test('Saisie manuelle : réunion, actions proposées, doublon refusé, erreurs claires, lecture d’un document', () => {
@@ -315,6 +315,7 @@ module.exports = function () {
       listEvents: (cal, from, to) => { calls.list.push([cal, from, to]); if (byCal[cal] instanceof Error) throw byCal[cal]; return JSON.parse(JSON.stringify(byCal[cal] || [])); },
       readDoc: (id) => { calls.read.push(id); if (docs[id] === undefined) throw new Error('droits'); return docs[id]; },
       upsertJournal: (title, lines, docId) => { calls.journal.push(title); return { id: docId || 'jr-' + (calls.journal.length), url: 'https://docs.test/x', created: !docId }; },
+      shareCalendar: (id) => { calls.shared = (calls.shared || []).concat(id); return true; },
       createCalendar: (name, desc) => { calls.created.push([name, desc]); return { id: 'cal-' + calls.created.length + '@group.calendar.google.com', shared: true }; }
     };
   }
@@ -400,6 +401,12 @@ module.exports = function () {
     w.call(CP, 'news.calendar.set', { projectId: w.p1.id, calendarId: 'Equipe@Entreprise.com' });
     eq(w.call(CP, 'news.get', { projectId: w.p1.id }).project.calendar_id, 'equipe@entreprise.com', 'adresse normalisée en minuscules');
     eq(w.raw(ADMIN, 'news.calendar.set', { projectId: w.p2.id, calendarId: 'equipe@entreprise.com' }).error.code, 'VALIDATION', 'un agenda ne sert qu’à un projet');
+    eq(w.raw(MEMBER, 'news.calendar.share', { projectId: w.p1.id }).error.code, 'FORBIDDEN', 'le partage au domaine est réservé au chef de projet');
+    eq(w.call(CP, 'news.calendar.share', { projectId: w.p1.id }).shared_to_domain, true, 'tout le domaine peut affecter ses réunions à l’agenda');
+    eq(fake.calls.shared, ['equipe@entreprise.com'], 'le droit de modification est posé sur l’agenda du projet');
+    eq(w.raw(ADMIN, 'news.calendar.share', { projectId: w.p2.id }).error.code, 'VALIDATION', 'sans agenda : rien à partager');
+    c.NEWS_ADAPTER = { available: true, shareCalendar: () => { throw new Error('Forbidden'); } };
+    ok(/Le partage a échoué.*à la main/.test(w.raw(CP, 'news.calendar.share', { projectId: w.p1.id }).error.message), 'un partage refusé (agenda d’un autre propriétaire) est dit avec la marche à suivre');
     c.NEWS_ADAPTER = { available: true };
     eq(w.raw(ADMIN, 'news.calendar.create', { projectId: w.p2.id }).error.code, 'VALIDATION', 'sans le service Calendar : message clair, rien n’est enregistré');
   });
@@ -488,7 +495,7 @@ module.exports = function () {
     ok(/en retard/.test(d.text), 'une action acceptée en retard est rappelée');
   });
 
-  test('Overview : résumé des actualités pour les membres seulement', () => {
+  test('Overview : résumé des actualités pour tout le domaine (0.21.3)', () => {
     const w = lot2World(), today = w.c.todayStr(); zoe(w);
     w.call(CP, 'news.meeting.add', { projectId: w.p1.id, title: 'Revue du jour', held_on: today, text: NOTES });
     w.call(CP, 'news.digest.publish', { projectId: w.p1.id, notify: false, text: 'Décisions : plan validé.\nDates qui bougent : rien.\nRisques : aucun risque nouveau.\nBlocages : aucun.\nActions : voir la liste.' });
@@ -496,7 +503,6 @@ module.exports = function () {
     const remiOpen = w.c.repoList('NewsAction').filter((a) => a.owner_resource_id === w.remi.id && ['Proposée', 'Acceptée', 'Contestée'].indexOf(a.status) >= 0).length;
     eq([s.visible, s.meetings.length, s.open_actions, s.mine, s.digest.date], [true, 1, 4, remiOpen, today]);
     ok(/Décisions : plan validé/.test(s.digest.text));
-    eq(w.call(ZOE, 'news.summary', { projectId: w.p1.id }), { visible: false });
-    eq(w.call(MEMBER, 'news.summary', { projectId: w.p1.id }), { visible: false }, 'un Contributor non plus : les comptes rendus s’ouvrent à partir du Workpackage leader');
+    eq([w.call(ZOE, 'news.summary', { projectId: w.p1.id }).visible, w.call(MEMBER, 'news.summary', { projectId: w.p1.id }).visible], [true, true], '0.21.3 : le résumé est ouvert à tout le domaine, sans rôle comme en Contributor');
   });
 };

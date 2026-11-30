@@ -42,8 +42,8 @@ function newsMember_(ctx, project) {
 function newsAccess_(ctx, project) {
   var scope = { type: 'project', id: project.id };
   var member = newsMember_(ctx, project);
-  // les comptes rendus de réunion se lisent à partir du Workpackage leader (droit sensitive.read, en profondeur) ; les actions de chacun restent visibles de leur titulaire (news.mine)
-  return { member: member, view: can(ctx, 'sensitive.read', scope), add: can(ctx, 'news.add', scope), manage: can(ctx, 'news.manage', scope) };
+  // 0.21.3 : les comptes rendus de réunion se lisent par tout utilisateur du domaine (plus seulement à partir du Workpackage leader) ; écrire reste réservé (news.add, news.manage)
+  return { member: member, view: true, add: can(ctx, 'news.add', scope), manage: can(ctx, 'news.manage', scope) };
 }
 
 function newsMustView_(ctx, project) {
@@ -277,7 +277,7 @@ defineAction('news.settings.set', function (p, ctx) {
   return { enabled: isTrue(upd.news_on), keywords: upd.news_keywords, calendar_id: upd.news_calendar_id || '' };
 });
 
-/** L'agenda du projet : créé par l'outil (propriété du compte qui l'exécute, lisible par tout le domaine) ; les personnes en invitent l'adresse à leurs réunions. */
+/** L'agenda du projet : créé par l'outil (propriété du compte qui l'exécute, modifiable par tout le domaine : chacun peut y affecter sa réunion) ; les personnes en invitent l'adresse à leurs réunions. */
 defineAction('news.calendar.create', function (p, ctx) {
   var project = mustGet('Project', requireParam(p, 'projectId'));
   newsMustManage_(ctx, project);
@@ -287,6 +287,20 @@ defineAction('news.calendar.create', function (p, ctx) {
   var made = ad.createCalendar(project.code + ' — ' + project.name, 'Réunions du projet ' + project.code + ' (collectées par PPM). Invitez cette adresse à vos réunions pour qu’elles apparaissent dans le suivi du projet.');
   var upd = repoUpdate('Project', project.id, { news_calendar_id: made.id }, null, ctx.actx);
   return { calendar_id: upd.news_calendar_id, shared_to_domain: !!made.shared };
+});
+
+/** Donne à tout le domaine le droit d'affecter une réunion à l'agenda du projet (agendas créés avant la 0.21.3, ou partage qui avait échoué). */
+defineAction('news.calendar.share', function (p, ctx) {
+  var project = mustGet('Project', requireParam(p, 'projectId'));
+  newsMustManage_(ctx, project);
+  if (isBlank(project.news_calendar_id)) throw new PpmError('VALIDATION', 'Ce projet n’a pas encore d’agenda.');
+  var ad = newsAdapter_();
+  if (!ad.available || !ad.shareCalendar) throw new PpmError('VALIDATION', 'Le service Calendar n’est pas disponible.');
+  var ok;
+  try { ok = ad.shareCalendar(project.news_calendar_id); }
+  catch (e) { throw new PpmError('VALIDATION', 'Le partage a échoué : seul le propriétaire de l’agenda peut le modifier (' + String(e && e.message || e).slice(0, 120) + '). Partagez-le à la main : Paramètres de l’agenda → Partager avec des personnes → ajouter le domaine → « Apporter des modifications aux événements ».'); }
+  if (!ok) throw new PpmError('VALIDATION', 'Domaine du compte introuvable : partagez l’agenda à la main avec « Apporter des modifications aux événements ».');
+  return { calendar_id: project.news_calendar_id, shared_to_domain: true };
 });
 
 /** Rattache un agenda existant (adresse de l'agenda) au projet, ou le détache avec une adresse vide. */

@@ -217,7 +217,7 @@ function openPage(user, file, view) {
   await p.until(() => p.$('cal-create'));
   p.click(p.$('cal-create'));
   await p.until(() => p.$('cal-id'));
-  check(p.text('cal-id') === 'cal-p1@group.calendar.google.com' && /Invitez cette adresse/.test(p.text('cal-note')) && c.repoList('Project').find((x) => x.id === w.p1.id).news_calendar_id === 'cal-p1@group.calendar.google.com' && /agenda rattaché/.test(p.text('sum-settings')), 'l’agenda est créé : son adresse s’affiche avec la consigne (l’inviter aux réunions), enregistrée dans le projet');
+  check(p.text('cal-id') === 'cal-p1@group.calendar.google.com' && /Dans Google Agenda, choisissez cet agenda/.test(p.text('cal-note')) && c.repoList('Project').find((x) => x.id === w.p1.id).news_calendar_id === 'cal-p1@group.calendar.google.com' && /agenda rattaché/.test(p.text('sum-settings')), 'l’agenda est créé : son adresse s’affiche avec la consigne (l’inviter aux réunions), enregistrée dans le projet');
   p.click(p.$('cal-detach'));
   await p.until(() => p.$('cal-create'));
   p.$('cal-existing').value = 'Autre@Entreprise.com'; p.click(p.$('cal-attach'));
