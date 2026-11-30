@@ -223,6 +223,11 @@ function openPage(user, file, view) {
   p.$('cal-existing').value = 'Autre@Entreprise.com'; p.click(p.$('cal-attach'));
   await p.until(() => p.$('cal-id'));
   check(p.text('cal-id') === 'autre@entreprise.com', 'détacher puis rattacher un agenda existant : adresse normalisée');
+  const todayX = c.todayStr();
+  c.NEWS_ADAPTER = { available: true, listEvents: () => [{ id: 'now1', title: 'Point du jour', date: todayX, start: todayX + 'T09:00:00+02:00', attendees: [], cancelled: false, isPrivate: false, attachments: [] }], upsertJournal: () => { throw new Error('pas ici'); } };
+  p.click(p.$('cal-collect'));
+  await p.until(() => /1 réunion\(s\) retenue\(s\)/.test(p.text('toast')));
+  check(c.repoList('Meeting').some((m) => m.event_id === 'now1' && m.project_id === w.p1.id), '« Collecter maintenant » : la réunion de l’agenda est collectée tout de suite, annoncée dans le message');
   check(/Pas encore créé/.test(p.text('journal-note')), 'journal : pas encore créé');
   c.NEWS_ADAPTER = { available: true, upsertJournal: () => ({ id: 'jr1', url: 'https://docs.google.com/document/d/jr1/edit', created: true }) };
   p.click(p.$('journal-btn'));

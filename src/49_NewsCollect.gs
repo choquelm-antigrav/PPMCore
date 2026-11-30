@@ -84,14 +84,14 @@ function newsCollect_(opts) {
   var ad = newsAdapter_();
   var res = { created: 0, toTriage: 0, skippedPrivate: 0, ignored: 0, notes: 0, errors: 0, projects: 0, partial: false };
   if (!ad.available) { res.skipped = 'L’agenda n’est pas accessible (service Calendar).'; return res; }
-  var all = repoList('Project', function (p) { return isTrue(p.news_on) && p.status !== 'Clos'; });
+  var all = repoList('Project', function (p) { return isTrue(p.news_on) && p.status !== 'Clos' && (!opts.projectId || p.id === opts.projectId); });
   if (!all.length) { res.skipped = 'Aucun projet n’a activé le fil d’actualités.'; return res; }
   var projects = all.filter(function (p) { return !isBlank(p.news_calendar_id); });
   res.projects = projects.length;
   if (!projects.length) { res.skipped = 'Aucun projet n’a d’agenda : créez-le dans les réglages du fil du projet.'; return res; }
   var nowMsV = opts.nowMs || nowMs();
-  var last = getProp(PROP.NEWS_LAST, '');
-  var fromMs = last ? Math.max(Date.parse(last), nowMsV - 3 * 86400000) : nowMsV - 86400000;
+  var last = opts.projectId ? '' : getProp(PROP.NEWS_LAST, '');   // la passe d'un seul projet (« Collecter maintenant ») ne touche pas à la fin de passe générale
+  var fromMs = opts.projectId ? nowMsV - 3 * 86400000 : (last ? Math.max(Date.parse(last), nowMsV - 3 * 86400000) : nowMsV - 86400000);
   var base = newsBase_(), byEmail = {};
   base.resources.forEach(function (r) { if (!isBlank(r.email)) byEmail[String(r.email).toLowerCase()] = r; });
   var known = {}; repoList('Meeting', function (m) { return !isBlank(m.event_id); }).forEach(function (m) { known[m.project_id + '|' + m.event_id] = true; });
@@ -125,7 +125,7 @@ function newsCollect_(opts) {
       res.created++; touched[pr.id] = true;
     }
   }
-  if (!res.partial && !res.failed) setProp(PROP.NEWS_LAST, new Date(nowMsV).toISOString());
+  if (!opts.projectId && !res.partial && !res.failed) setProp(PROP.NEWS_LAST, new Date(nowMsV).toISOString());
   res.touched = Object.keys(touched);
   return res;
 }

@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.21.4 — « Collecter maintenant »
+
+- Réglages des actualités d'un projet : bouton **Collecter maintenant** (chef de projet) : une passe immédiate sur l'agenda de ce projet, sur les trois derniers jours, avec le nombre de réunions retenues et la mise à jour du journal. Ne touche ni à la fin de passe générale ni aux autres projets ; ce qui est déjà collecté n'est jamais recréé. Action `news.collect.now`. Sert à tester sans attendre 1 h ou 13 h.
+
 ## 0.21.3 — Suivi et Actualités ouverts à tout le domaine ; l'agenda du projet modifiable par tous
 
 - **Actualités** : le fil, les comptes rendus et le résumé de l'Overview se lisent par **tout utilisateur du domaine** (jusqu'ici, à partir du Workpackage leader). Écrire reste réservé : ajouter un compte rendu et les réglages au chef de projet ; les actions de chacun restent visibles de leur titulaire. Le droit « Lire les comptes rendus » ne sert plus qu'à choisir qui reçoit les synthèses par mail.

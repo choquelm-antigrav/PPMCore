@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="ppm-version" content="0.21.3">
+<meta name="ppm-version" content="0.21.4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -1023,7 +1023,9 @@ var BOOT = <?!= boot ?>;
     if (calId) {
       calBox.appendChild(el('p', { class: 'note', id: 'cal-note' }, ['Dans Google Agenda, choisissez cet agenda dans le champ « Agenda » de l’événement (ou invitez son adresse comme participant) : la réunion apparaît alors dans le suivi du projet, sans repère dans le titre. ', el('code', { id: 'cal-id', text: calId }), '.']));
       calBox.appendChild(el('p', { class: 'note', text: 'Pour qu’une personne puisse affecter sa réunion à cet agenda (champ « Agenda » de l’événement), il faut que l’agenda soit modifiable par tout le domaine. Attention : chacun peut alors aussi modifier ou supprimer les événements de cet agenda.' }));
-      calBox.appendChild(el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn', id: 'cal-share', text: 'Autoriser tout le domaine à y ajouter des réunions', onclick: function () {
+      calBox.appendChild(el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn', id: 'cal-collect', text: 'Collecter maintenant', onclick: function () {
+        var b = this; b.disabled = true;
+        call('news.collect.now', { projectId: state.projectId }, true).then(function (r) { toast(r.message); return load(); }).catch(function (e) { b.disabled = false; fail(e); }); } }), el('button', { type: 'button', class: 'btn', id: 'cal-share', text: 'Autoriser tout le domaine à y ajouter des réunions', onclick: function () {
         call('news.calendar.share', { projectId: state.projectId }, true).then(function () { toast('Agenda partagé : tout le domaine peut y affecter ses réunions.'); return load(); }).catch(fail); } }), el('button', { type: 'button', class: 'btn', id: 'cal-detach', text: 'Détacher cet agenda', onclick: function () {
         call('news.calendar.set', { projectId: state.projectId, calendarId: '' }, true).then(function () { toast('Agenda détaché.'); return load(); }).catch(fail); } })]));
     } else {
