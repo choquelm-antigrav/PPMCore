@@ -1,5 +1,5 @@
 /**
- * PPM Core 0.21.3 — fichier unique à installer (fabriqué par tools/build.js, empreinte 636e1bf0672a).
+ * PPM Core 0.21.4 — fichier unique à installer (fabriqué par tools/build.js, empreinte 43eb35a355b3).
  * NE PAS MODIFIER ICI : modifier les sources (dossier src/), puis refabriquer.
  * Contient, dans cet ordre : 000_Menu.gs, 00_Config.gs, 00_Pages.gs, 01_Schema.gs, 02_Util.gs, 03_Calendar.gs, 04_Graph.gs, 05_Rbac.gs, 06_Rules.gs, 07_Schedule.gs, 10_Repository.gs, 11_ChangeLog.gs, 20_Setup.gs, 21_LiveTest.gs, 30_Api.gs, 31_Pages.gs, 32_Views.gs, 33_Structure.gs, 34_Baselines.gs, 35_Workspace.gs, 36_Digest.gs, 37_Simulation.gs, 38_Copilot.gs, 38_CopilotKey.gs, 39_Account.gs, 40_Jobs.gs, 41_Edit.gs, 42_Org.gs, 43_Budget.gs, 44_Orders.gs, 45_Overview.gs, 46_Resources.gs, 47_Demo.gs, 47_DemoClean.gs, 47_DemoData.gs, 48_News.gs, 48_NewsText.gs, 49_NewsCollect.gs, 49_Program.gs, 50_SheetAccess.gs, 51_SheetProtect.gs, 53_Roles.gs, 54_Validation.gs, 55_Plan.gs, 56_Import.gs, 57_Rights.gs, 58_ScopeBaselines.gs, 59_TeamImport.gs, 60_Exercise.gs, 63_ExerciseRules.gs, 64_ExerciseTracking.gs, 65_Actuals.gs.
  */
@@ -47,7 +47,7 @@ function A9_MIGRER_ROLES_SIMULATION() { return migrerRoles_(true); }
  * et les secrets vont dans les propriétés du script (voir PROP), jamais dans le code.
  */
 
-var PPM_VERSION = '0.21.3';
+var PPM_VERSION = '0.21.4';
 var PPM_API_VERSION = '1.0';
 
 /** Colonnes techniques ajoutées à toute table « vivante » (hors historique). */
@@ -10595,6 +10595,21 @@ defineAction('news.calendar.share', function (p, ctx) {
   return { calendar_id: project.news_calendar_id, shared_to_domain: true };
 });
 
+/** « Collecter maintenant » : une passe immédiate sur l'agenda de CE projet (les trois derniers jours ; ce qui est déjà collecté n'est jamais recréé). */
+defineAction('news.collect.now', function (p, ctx) {
+  var project = mustGet('Project', requireParam(p, 'projectId'));
+  newsMustManage_(ctx, project);
+  if (!isTrue(project.news_on)) throw new PpmError('VALIDATION', 'La collecte n’est pas activée pour ce projet : cochez-la d’abord.');
+  if (isBlank(project.news_calendar_id)) throw new PpmError('VALIDATION', 'Ce projet n’a pas encore d’agenda : créez-le ou rattachez-en un.');
+  var r = newsCollect_({ projectId: project.id });
+  var journal = false;
+  if (!r.skipped && (r.created > 0 || isBlank(project.news_journal_id))) {
+    try { newsJournalUpdate_(mustGet('Project', project.id), ctx.actx); journal = true; } catch (e) { journal = false; }
+  }
+  var msg = r.skipped ? r.skipped : (r.failed ? 'Agenda illisible : vérifiez que l’outil y a accès. ' : '') + r.created + ' réunion(s) retenue(s) sur les trois derniers jours, ' + r.notes + ' note(s) lue(s)' + (r.skippedPrivate ? ', ' + r.skippedPrivate + ' privée(s) ignorée(s)' : '') + (journal ? ', journal mis à jour' : '') + (r.partial ? ' (collecte partielle : relancez)' : '') + '.';
+  return { created: r.created || 0, notes: r.notes || 0, skipped_private: r.skippedPrivate || 0, errors: r.errors || 0, partial: !!r.partial, journal: journal, message: msg };
+});
+
 /** Rattache un agenda existant (adresse de l'agenda) au projet, ou le détache avec une adresse vide. */
 defineAction('news.calendar.set', function (p, ctx) {
   var project = mustGet('Project', requireParam(p, 'projectId'));
@@ -11138,14 +11153,14 @@ function newsCollect_(opts) {
   var ad = newsAdapter_();
   var res = { created: 0, toTriage: 0, skippedPrivate: 0, ignored: 0, notes: 0, errors: 0, projects: 0, partial: false };
   if (!ad.available) { res.skipped = 'L’agenda n’est pas accessible (service Calendar).'; return res; }
-  var all = repoList('Project', function (p) { return isTrue(p.news_on) && p.status !== 'Clos'; });
+  var all = repoList('Project', function (p) { return isTrue(p.news_on) && p.status !== 'Clos' && (!opts.projectId || p.id === opts.projectId); });
   if (!all.length) { res.skipped = 'Aucun projet n’a activé le fil d’actualités.'; return res; }
   var projects = all.filter(function (p) { return !isBlank(p.news_calendar_id); });
   res.projects = projects.length;
   if (!projects.length) { res.skipped = 'Aucun projet n’a d’agenda : créez-le dans les réglages du fil du projet.'; return res; }
   var nowMsV = opts.nowMs || nowMs();
-  var last = getProp(PROP.NEWS_LAST, '');
-  var fromMs = last ? Math.max(Date.parse(last), nowMsV - 3 * 86400000) : nowMsV - 86400000;
+  var last = opts.projectId ? '' : getProp(PROP.NEWS_LAST, '');   // la passe d'un seul projet (« Collecter maintenant ») ne touche pas à la fin de passe générale
+  var fromMs = opts.projectId ? nowMsV - 3 * 86400000 : (last ? Math.max(Date.parse(last), nowMsV - 3 * 86400000) : nowMsV - 86400000);
   var base = newsBase_(), byEmail = {};
   base.resources.forEach(function (r) { if (!isBlank(r.email)) byEmail[String(r.email).toLowerCase()] = r; });
   var known = {}; repoList('Meeting', function (m) { return !isBlank(m.event_id); }).forEach(function (m) { known[m.project_id + '|' + m.event_id] = true; });
@@ -11179,7 +11194,7 @@ function newsCollect_(opts) {
       res.created++; touched[pr.id] = true;
     }
   }
-  if (!res.partial && !res.failed) setProp(PROP.NEWS_LAST, new Date(nowMsV).toISOString());
+  if (!opts.projectId && !res.partial && !res.failed) setProp(PROP.NEWS_LAST, new Date(nowMsV).toISOString());
   res.touched = Object.keys(touched);
   return res;
 }

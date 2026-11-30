@@ -411,6 +411,27 @@ module.exports = function () {
     eq(w.raw(ADMIN, 'news.calendar.create', { projectId: w.p2.id }).error.code, 'VALIDATION', 'sans le service Calendar : message clair, rien n’est enregistré');
   });
 
+  test('Collecter maintenant : une passe immédiate sur l’agenda du projet, sans toucher à la fin de passe générale ni aux autres projets', () => {
+    const w = lot2World(), c = w.c, today = c.todayStr();
+    const ev = (id, t) => ({ id, title: t, date: today, start: today + 'T09:00:00+02:00', attendees: [], cancelled: false, isPrivate: false, attachments: [] });
+    eq(w.raw(CP, 'news.collect.now', { projectId: w.p1.id }).error.code, 'VALIDATION', 'collecte non activée : message clair');
+    w.call(CP, 'news.settings.set', { projectId: w.p1.id, enabled: true });
+    eq(w.raw(CP, 'news.collect.now', { projectId: w.p1.id }).error.code, 'VALIDATION', 'pas d’agenda : message clair');
+    w.call(CP, 'news.calendar.set', { projectId: w.p1.id, calendarId: CAL1 });
+    w.call(ADMIN, 'news.settings.set', { projectId: w.p2.id, enabled: true });
+    w.call(ADMIN, 'news.calendar.set', { projectId: w.p2.id, calendarId: CAL2 });
+    const fake = fakeNews({ [CAL1]: [ev('m1', 'Point un'), ev('m2', 'Point deux')], [CAL2]: [ev('z1', 'Autre projet')] }, {}); c.NEWS_ADAPTER = fake;
+    eq(w.raw(MEMBER, 'news.collect.now', { projectId: w.p1.id }).error.code, 'FORBIDDEN', 'réservé au chef de projet');
+    const r = w.call(CP, 'news.collect.now', { projectId: w.p1.id });
+    eq([r.created, r.journal], [2, true], r.message);
+    ok(/2 réunion\(s\) retenue\(s\)/.test(r.message), r.message);
+    eq(fake.calls.list.map((l) => l[0]), [CAL1], 'seul l’agenda de ce projet est lu');
+    eq(c.getProp(c.PROP.NEWS_LAST, ''), '', 'la fin de passe générale n’est pas avancée : les autres projets ne perdent rien');
+    eq(w.call(CP, 'news.collect.now', { projectId: w.p1.id }).created, 0, 'relancer ne recrée rien');
+    const g = c.newsCollect_({});
+    eq(g.created, 1, 'la passe générale collecte encore les réunions des autres projets');
+  });
+
   test('Triage : rattachement ou abandon par le chef de projet (réunions déjà à trier)', () => {
     const w = lot2World(), c = w.c, today = c.todayStr();
     const mk = (id, notes) => {

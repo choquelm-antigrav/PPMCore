@@ -303,6 +303,21 @@ defineAction('news.calendar.share', function (p, ctx) {
   return { calendar_id: project.news_calendar_id, shared_to_domain: true };
 });
 
+/** « Collecter maintenant » : une passe immédiate sur l'agenda de CE projet (les trois derniers jours ; ce qui est déjà collecté n'est jamais recréé). */
+defineAction('news.collect.now', function (p, ctx) {
+  var project = mustGet('Project', requireParam(p, 'projectId'));
+  newsMustManage_(ctx, project);
+  if (!isTrue(project.news_on)) throw new PpmError('VALIDATION', 'La collecte n’est pas activée pour ce projet : cochez-la d’abord.');
+  if (isBlank(project.news_calendar_id)) throw new PpmError('VALIDATION', 'Ce projet n’a pas encore d’agenda : créez-le ou rattachez-en un.');
+  var r = newsCollect_({ projectId: project.id });
+  var journal = false;
+  if (!r.skipped && (r.created > 0 || isBlank(project.news_journal_id))) {
+    try { newsJournalUpdate_(mustGet('Project', project.id), ctx.actx); journal = true; } catch (e) { journal = false; }
+  }
+  var msg = r.skipped ? r.skipped : (r.failed ? 'Agenda illisible : vérifiez que l’outil y a accès. ' : '') + r.created + ' réunion(s) retenue(s) sur les trois derniers jours, ' + r.notes + ' note(s) lue(s)' + (r.skippedPrivate ? ', ' + r.skippedPrivate + ' privée(s) ignorée(s)' : '') + (journal ? ', journal mis à jour' : '') + (r.partial ? ' (collecte partielle : relancez)' : '') + '.';
+  return { created: r.created || 0, notes: r.notes || 0, skipped_private: r.skippedPrivate || 0, errors: r.errors || 0, partial: !!r.partial, journal: journal, message: msg };
+});
+
 /** Rattache un agenda existant (adresse de l'agenda) au projet, ou le détache avec une adresse vide. */
 defineAction('news.calendar.set', function (p, ctx) {
   var project = mustGet('Project', requireParam(p, 'projectId'));
