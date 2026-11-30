@@ -251,8 +251,8 @@ function openPage(user, file, view) {
   const other = [...m.doc.querySelectorAll('#actions-table tbody tr')].find((r) => /Aligner les interfaces/.test(r.textContent) === false && !/Mia/.test(r.textContent));
   check(!other || !other.querySelector('[data-act]'), 'sur l’action d’un autre : aucun bouton');
   const mia = openPage(MEMBER);
-  await mia.until(() => /réservés aux Workpackage leaders/.test(mia.doc.body.textContent));
-  check(/réservés aux Workpackage leaders/.test(mia.doc.body.textContent) && !mia.$('digest-text'), 'un Contributor : message clair, pas de comptes rendus (ses actions restent dans Mon compte)');
+  await mia.until(() => mia.$('digest-text') || mia.$('feed-list') || /Revue/.test(mia.doc.body.textContent));
+  check(!/réservés aux Workpackage leaders/.test(mia.doc.body.textContent) && !mia.$('prompt-btn') && !mia.$('publish-btn') && mia.$('zone-add').hidden && mia.$('zone-settings').hidden, '0.21.3 : un Contributor lit le fil et la synthèse, sans pouvoir ajouter, publier ni régler'  );
 
   // ---------------------------------------------------------------- Overview : la carte « Actualités du projet »
   const ov = openPage(RWP, 'Overview.html', 'overview');
@@ -275,12 +275,12 @@ function openPage(user, file, view) {
   const ovm = openPage(MEMBER, 'Overview.html', 'overview');
   await ovm.until(() => ovm.$('kpis') && ovm.$('kpis').children.length > 0);
   await wait(150);
-  check(ovm.$('news-box').hidden, 'Overview : la carte reste masquée pour un Contributor (comptes rendus à partir du Workpackage leader)');
+  check(!ovm.$('news-box').hidden, 'Overview : la carte s’affiche aussi pour un Contributor (0.21.3, tout le domaine)');
   c.repoInsert('Resource', { resource_type: 'Interne', name: 'Zoé', email: 'zoe@entreprise.com', country: 'FR' }, w.S);
   const ovz = openPage('zoe@entreprise.com', 'Overview.html', 'overview');
   await ovz.until(() => ovz.$('kpis') && ovz.$('kpis').children.length > 0);
   await wait(150);
-  check(ovz.$('news-box').hidden, 'Overview : la carte reste masquée pour qui n’est pas membre du projet');
+  check(!ovz.$('news-box').hidden, 'Overview : et pour qui n’est pas membre du projet');
 
   // ---------------------------------------------------------------- Mon compte : « Mes actions issues des réunions »
   const co = openPage(MEMBER, 'Compte.html', 'compte');
